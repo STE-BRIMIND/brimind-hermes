@@ -1,0 +1,15 @@
+name: brimind-edition
+version: 1.0.0
+description: "BRIMIND edition: public skills router + per-subscriber memory (router.brimind.pro), token/router footer, BRIMIND first in pickers, daily update check."
+author: BRIMIND
+homepage: https://github.com/STE-BRIMIND/brimind-hermes
+license: MIT
+provides_hooks:
+  - pre_llm_call
+  - post_api_request
+  - transform_llm_output
+  - transform_tool_result
+  - transform_api_error_classification
+  - on_session_start
+provides_middleware:
+  - llm_request

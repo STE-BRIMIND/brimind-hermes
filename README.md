@@ -34,4 +34,4 @@ Env switches: `BRIMIND_ROUTER=off`, `BRIMIND_MEMORY=off`, `BRIMIND_FOOTER=off`, 
 - repo root = the `brimind-edition` agent plugin (`plugin.yaml`, `__init__.py`, `dashboard/`)
 - `desktop/plugin.js` = its desktop half (installed by Hermes into `desktop-plugins/brimind-edition`)
 - `bundled/` = the model provider and the second desktop plugin, copied in place by `bootstrap.py`
-- `scripts/` = the standalone installers also served at https://router.brimind.pro/install.sh
+- standalone installers (no Git): https://router.brimind.pro/install.sh · install.ps1

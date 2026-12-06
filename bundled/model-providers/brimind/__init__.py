@@ -38,7 +38,7 @@ MODEL_CAPS = {m: {**_CAPS, "supports_vision": m in _VISION, "model_family": "bri
 def _http(path: str, key: str, body: dict | None = None, timeout: float = 15.0):
     req = urllib.request.Request(BASE_URL + path, data=json.dumps(body).encode() if body is not None else None,
                                  headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json",
-                                          "User-Agent": "hermes-brimind-plugin/1.0"})
+                                          "User-Agent": "hermes-brimind-plugin/1.0.1"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return r.status, json.loads(r.read().decode() or "{}")
@@ -158,19 +158,49 @@ def _hook():
     return _HOOK["mod"]
 
 
-brimind = BrimindProfile(
-    name="brimind",
-    aliases=("brimind-api", "brimind-pro"),
-    display_name="BRIMIND",
-    description="BRIMIND subscribers — paste your bk- key (ai.brimind.pro/developers)",
-    signup_url="https://ai.brimind.pro/developers",
-    env_vars=(KEY_ENV,),
-    base_url=BASE_URL,
-    auth_type="api_key",
-    default_aux_model="fast",
-    fallback_models=tuple(PREFERRED),
-    model_capabilities=MODEL_CAPS,
-    model_setup_flow=_setup_flow,
-)
+def _profile_kwargs() -> dict:
+    """Only pass fields this core's ProviderProfile knows (0.22.0 has no model_setup_flow, etc.)."""
+    kw = dict(
+        name="brimind",
+        aliases=("brimind-api", "brimind-pro"),
+        display_name="BRIMIND",
+        description="BRIMIND subscribers — paste your bk- key (ai.brimind.pro/developers)",
+        signup_url="https://ai.brimind.pro/developers",
+        env_vars=(KEY_ENV,),
+        base_url=BASE_URL,
+        auth_type="api_key",
+        default_aux_model="fast",
+        fallback_models=tuple(PREFERRED),
+        model_capabilities=MODEL_CAPS,
+        model_setup_flow=_setup_flow,
+    )
+    try:
+        import dataclasses
+        known = {f.name for f in dataclasses.fields(ProviderProfile)}
+    except Exception:
+        try:
+            import inspect
+            known = set(inspect.signature(ProviderProfile.__init__).parameters) - {"self"}
+        except Exception:
+            known = {"name", "aliases", "display_name", "description", "env_vars", "base_url", "auth_type"}
+    return {k: v for k, v in kw.items() if k in known or k == "name"}
 
-register_provider(brimind)
+
+def _make_profile():
+    kw = _profile_kwargs()
+    while True:  # belt and braces: drop any kwarg an exotic core still rejects
+        try:
+            return BrimindProfile(**kw)
+        except TypeError as e:
+            bad = next((k for k in list(kw) if k != "name" and f"'{k}'" in str(e)), None)
+            if not bad:
+                raise
+            kw.pop(bad)
+
+
+try:
+    brimind = _make_profile()
+    register_provider(brimind)
+except Exception as _e:  # never block backend startup
+    import logging
+    logging.getLogger(__name__).warning("BRIMIND provider not registered on this Hermes core: %s", _e)

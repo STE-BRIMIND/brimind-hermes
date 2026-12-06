@@ -46,8 +46,25 @@ def _same(a: Path, b: Path) -> bool:
     return all(_same(a / d, b / d) for d in cmp.common_dirs)
 
 
-def apply() -> list[str]:
+def _clean_stale_staging(max_age: float = 600.0) -> list[str]:
+    """The desktop app installs desktop/plugin.js itself via a `.brimind-edition.staging-*` dir.
+    A crashed/killed install leaves that dir behind and the next start fails with ENOTEMPTY.
+    We never write desktop-plugins/brimind-edition; we only remove OUR stale staging dirs (>10 min old)."""
+    import time
     out = []
+    d = _root() / "desktop-plugins"
+    try:
+        for p in d.glob(".brimind-edition.staging-*"):
+            if p.is_dir() and not p.is_symlink() and time.time() - p.stat().st_mtime > max_age:
+                shutil.rmtree(p, ignore_errors=True)
+                out.append(f"removed stale staging {p.name}")
+    except OSError:
+        pass
+    return out
+
+
+def apply() -> list[str]:
+    out = _clean_stale_staging()
     for src, dst in targets():
         if not src.is_dir():
             continue

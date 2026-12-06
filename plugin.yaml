@@ -1,5 +1,5 @@
 name: brimind-edition
-version: 1.0.0
+version: 1.0.1
 description: "BRIMIND edition: public skills router + per-subscriber memory (router.brimind.pro), token/router footer, BRIMIND first in pickers, daily update check."
 author: BRIMIND
 homepage: https://github.com/STE-BRIMIND/brimind-hermes
